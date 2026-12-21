@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+bank:
+  base-url: http://localhost:${server.port}/fake-bank
+  connect-timeout-ms: 1000
+  read-timeout-ms: 2000
+
+deposit:
+  min-amount: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,circuitbreakers,circuitbreakerevents
+  health:
+    circuitbreakers:
+      enabled: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      bankApi:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 1
+        recordExceptions:
+          - com.fdservice.connector.BankUnavailableException
+          - com.fdservice.connector.BankTimeoutException
+        ignoreExceptions:
+          - com.fdservice.connector.TransactionNotFoundException
+  retry:
+    instances:
+      bankStatusRead:
+        maxAttempts: 2
+        waitDuration: 100ms
+        retryExceptions:
+          - com.fdservice.connector.BankUnavailableException
+          - com.fdservice.connector.BankTimeoutException
+        ignoreExceptions:
+          - com.fdservice.connector.TransactionNotFoundException
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: WARN
+    org.apache.catalina: WARN
