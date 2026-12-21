@@ -112,8 +112,3 @@ curl -s "http://localhost:8080/actuator/circuitbreakers"
 | Any other valid amount | Normal `200 OK` with `status: SUCCESS` |
 
 ---
-
-## Assumptions
-- **In-memory store:** No database is used; the fake bank stores processed transactions in memory, so restarting the app clears all state.
-- **Stateless idempotency:** `TransactionRefGenerator` derives a deterministic 20-character `FD...` reference from `X-Client-Id` and `Idempotency-Key`, allowing `fd-service` to check the bank's status API before calling `POST /fake-bank/fd`.
-- **Concurrent duplicate requests:** If two identical requests arrive simultaneously and both see `404` on the initial status check, the fake bank rejects the second `POST` with `409 Conflict` (`DUPLICATE_TRANSACTION`). `BankConnector` catches the `409` and re-queries `GET /fake-bank/transactions/{ref}` to return the winning transaction's result. In production, a distributed lock or unique DB constraint would be added.
